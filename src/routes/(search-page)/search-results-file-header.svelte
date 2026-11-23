@@ -35,8 +35,11 @@
     ><span>{file.repository}</span><span
       ><ChevronRight class="inline" size={16} /></span
     >{#if file.fileUrl}<Link to={file.fileUrl}>
-        <RenderedContent content={file.fileName} /></Link
-      >{:else}<RenderedContent content={file.fileName} />{/if}</span
+        <RenderedContent content={file.fileName} highlights={null} /></Link
+      >{:else}<RenderedContent
+        content={file.fileName}
+        highlights={null}
+      />{/if}</span
   >
   <span class="ml-auto">{metadata.join(" | ")}</span>
 </h2>
