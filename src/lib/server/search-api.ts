@@ -5,6 +5,7 @@ import {
   parseChunkMatch,
   parseFileNameMatch,
 } from "./content-parser";
+import { highlightFiles } from "./syntax-highlighting";
 import { makeZoektRequest } from "./zoekt-client";
 import { evaluateFileUrlTemplate } from "#lib/url-templates.js";
 
@@ -224,41 +225,48 @@ const searchResultSchema = v.object({
         Files: files,
         RepoURLs: repoUrls,
         LineFragments: repoLineNumberFragments,
-      }) => ({
-        zoektStats: {
-          duration,
-          fileCount,
-          matchCount,
-          filesSkipped,
-        },
-        files: files.map(
-          ({ repository, version, fileName, chunks, ...rest }) => {
-            const fileUrlTemplate = repoUrls[repository];
-            return {
-              ...rest,
-              repository,
-              matchCount: chunks.reduce(
-                (n, { matchCount: m }) => n + m,
-                fileName.matchRanges.length,
-              ),
-              fileName,
-              chunks,
-              fileUrl:
-                version &&
-                fileUrlTemplate &&
-                evaluateFileUrlTemplate(
-                  fileUrlTemplate,
-                  version,
-                  fileName.text,
-                ),
-              // The 'template' is such that the line number can be `join`ed
-              // into it. JSON serializable!
-              lineNumberTemplate:
-                repoLineNumberFragments[repository]?.split("{{.LineNumber}}"),
-            };
+      }) => {
+        // Highlighting shares one budget across all of the files.
+        const highlightedLines = highlightFiles(files);
+        return {
+          zoektStats: {
+            duration,
+            fileCount,
+            matchCount,
+            filesSkipped,
           },
-        ),
-      }),
+          files: files.map(
+            ({ repository, version, fileName, chunks, ...rest }, f) => {
+              const fileUrlTemplate = repoUrls[repository];
+              return {
+                ...rest,
+                repository,
+                matchCount: chunks.reduce(
+                  (n, { matchCount: m }) => n + m,
+                  fileName.matchRanges.length,
+                ),
+                fileName,
+                chunks: chunks.map((chunk, c) => ({
+                  ...chunk,
+                  lines: highlightedLines[f][c],
+                })),
+                fileUrl:
+                  version &&
+                  fileUrlTemplate &&
+                  evaluateFileUrlTemplate(
+                    fileUrlTemplate,
+                    version,
+                    fileName.text,
+                  ),
+                // The 'template' is such that the line number can be `join`ed
+                // into it. JSON serializable!
+                lineNumberTemplate:
+                  repoLineNumberFragments[repository]?.split("{{.LineNumber}}"),
+              };
+            },
+          ),
+        };
+      },
     ),
 });
 
