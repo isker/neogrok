@@ -16,11 +16,11 @@
 </script>
 
 {#each branches as { name: branchName, version }}
+  {@const commitUrl =
+    commitUrlTemplate && evaluateCommitUrlTemplate(commitUrlTemplate, version)}
   {branchName}@<span class="font-mono">
-    {#if commitUrlTemplate}
-      <Link to={evaluateCommitUrlTemplate(commitUrlTemplate, version)}
-        >{abbreviateVersion(version)}</Link
-      >
+    {#if commitUrl}
+      <Link to={commitUrl}>{abbreviateVersion(version)}</Link>
     {:else}
       {abbreviateVersion(version)}
     {/if}
